@@ -229,9 +229,9 @@ function openMeasure(date = today(), editing = false) {
   const p = S.profile, e = S.entries.find(x => x.date === date) || {}, v = k => (e[k] ? f(e[k], Number.isInteger(e[k]) ? 0 : 1) : ''), D = $('#sheet'), need = p.sex === 'f' ? ['neck', 'waist', 'hip'] : ['neck', 'waist'];
   const lastOf = k => S.entries.filter(x => x[k] && x.date < date).at(-1)?.[k];
   D.innerHTML = `<form method="dialog" autocomplete="off"><h2 id="sheet-title">${editing ? 'Corrigir registo' : full() ? 'Peso e medidas' : 'Peso'}</h2>
-  <div class="two"><label class="field"><span>Data</span><input type="date" id="m-date" max="${today()}" value="${date}" ${editing ? 'disabled' : ''}></label><label class="field"><span>Peso (kg)</span><input id="m-weight" inputmode="decimal" value="${v('weight')}" placeholder="${lastOf('weight') ? f(lastOf('weight')) : ''}"></label></div>
+  <div class="two"><label class="field"><span>Data</span><input type="date" id="m-date" max="${today()}" value="${date}" ${editing ? 'disabled' : ''}></label><label class="field"><span>Peso (kg)</span><input id="m-weight" inputmode="decimal" value="${v('weight')}" placeholder="${lastOf('weight') ? 'antes ' + f(lastOf('weight')) : ''}"></label></div>
   ${full() ? `<div class="fig"><svg viewBox="0 0 160 410" aria-hidden="true"><ellipse class="skin" cx="80" cy="28" rx="18" ry="23"/><path class="skin" d="${BODY}"/>${Object.entries(TAPE).map(([k, d]) => `<path class="t" data-t="${k}" d="${d}"/>`).join('')}</svg>
-  <div>${Object.keys(LABEL).map(k => `<label class="cm"><span>${LABEL[k]}</span><input id="m-${k}" data-k="${k}" inputmode="decimal" value="${v(k)}" placeholder="${lastOf(k) ? f(lastOf(k)) : ''}"><small>cm</small></label>`).join('')}</div></div>
+  <div>${Object.keys(LABEL).map(k => `<label class="cm"><span>${LABEL[k]}${lastOf(k) ? `<small>antes ${f(lastOf(k))}</small>` : ''}</span><input id="m-${k}" data-k="${k}" inputmode="decimal" value="${v(k)}"><small>cm</small></label>`).join('')}</div></div>
   <div class="note how" id="m-how"></div>
   <p id="m-live" role="status" style="margin-top:12px"></p>
   <details ${e.bia || e.dxa ? 'open' : ''}><summary>Tenho a gordura de uma balança ou DXA</summary><div class="two" style="margin-bottom:16px"><label class="field"><span>Balança (%)</span><input id="m-bia" inputmode="decimal" value="${v('bia')}"></label><label class="field"><span>DXA (%)</span><input id="m-dxa" inputmode="decimal" value="${v('dxa')}"></label></div></details>` : ''}
@@ -250,7 +250,7 @@ function openMeasure(date = today(), editing = false) {
     const { o } = read();
     $$('[data-t]', D).forEach(t => t.classList.toggle('has', !!o[t.dataset.t]));
     const miss = need.filter(k => !o[k]), bf = !miss.length && p.height && C.tapeBF({ ...p, ...o }), w = o.weight || (o.date && C.weightNear(S.entries, C.dayNum(o.date)));
-    $('#m-live', D).innerHTML = !p.height || !p.sex ? 'Preenche a altura e o sexo em Ajustes para estimar a gordura.' : miss.length ? `<span class="soft">Falta ${miss.map(k => NM[k].slice(2)).join(' e ')} para estimar a gordura.</span>` : !bf ? 'Estes valores não batem certo. Confirma as medidas.' : `<b>Gordura estimada: ${f(bf)}%</b>${w ? `<br>Massa magra ${f(w * (1 - bf / 100))} kg, gordura ${f(w * bf / 100)} kg` : '<br><span class="soft">Junta o peso para saber os quilos.</span>'}`;
+    $('#m-live', D).innerHTML = !p.height || !p.sex ? 'Preenche a altura e o sexo em Ajustes para estimar a gordura.' : miss.length ? `<span class="soft">Falta ${miss.map(k => NM[k].slice(2)).join(', ').replace(/, ([^,]*)$/, ' e $1')} para estimar a gordura.</span>` : !bf ? 'Estes valores não batem certo. Confirma as medidas.' : `<b>Gordura estimada: ${f(bf)}%</b>${w ? `<br>Massa magra ${f(w * (1 - bf / 100))} kg, gordura ${f(w * bf / 100)} kg` : '<br><span class="soft">Junta o peso para saber os quilos.</span>'}`;
   };
   const focus = k => { $$('[data-t]', D).forEach(t => t.classList.toggle('on', t.dataset.t === k)); $('#m-how', D).innerHTML = `<p><b>${LABEL[k]}${need.includes(k) ? ' (conta para a gordura)' : ''}</b></p><p>${how[k]}</p>`; };
   if (full()) { $$('[data-k]', D).forEach(i => (i.onfocus = () => focus(i.dataset.k))); $$('[data-t]', D).forEach(t => (t.onclick = () => $('#m-' + t.dataset.t, D).focus())); focus('waist'); }
@@ -352,7 +352,7 @@ function render() {
   V.classList.toggle('plain', !on || t !== 'home');
   V.innerHTML = !on ? welcome() : { home, charts, log, settings }[t]();
   $$('#tabs button').forEach(b => (b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-  if (on) $('#msg').placeholder = full() ? '82,4 cintura 90' : '82,4';
+  if (on) { $('#msg').placeholder = full() ? '82,4 cintura 90' : '82,4'; $('#msg').inputMode = full() ? 'text' : 'decimal'; }
   syncMode(V); drawCharts();
 }
 $('#tabs').onclick = e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if (t) { ui.tab = t; $('#toast').hidden = true; render(); scrollTo(0, 0); } };

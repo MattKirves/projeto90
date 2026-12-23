@@ -20,7 +20,7 @@ def nodes():
 def find(rx, tries=8, cls=''):
     for _ in range(tries):
         for n in nodes():
-            t = ' '.join(re.findall(r'(?:text|content-desc|hint)="([^"]*)"', n))
+            t = ' '.join(re.findall(r'(?:text|content-desc|hint)="([^"]*)"', n)).strip()
             if re.search(rx, t) and cls in n:
                 a, b, c, d = map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', n).groups())
                 if d > b and c > a:
@@ -69,4 +69,11 @@ assert f, 'cópia não foi gravada'
 assert len(json.loads(adb('exec-out', 'cat', f))['entries']) == 5
 assert db()['lastBackup']; shot('11-copia-feita')
 adb('shell', 'cmd', 'uimode', 'night', 'yes'); start(); find('Massa magra'); shot('12-escuro')
+
+# telemóvel novo: abrir a cópia de segurança logo no primeiro ecrã
+adb('shell', 'cmd', 'uimode', 'night', 'no'); adb('shell', 'pm', 'clear', P); start()
+for _ in range(2): adb('shell', 'input', 'swipe', '540', '1700', '540', '400', '300'); time.sleep(1)
+tap('Abrir uma cópia de segurança'); time.sleep(3); shot('13-escolher'); tap('medida-copia'); time.sleep(2)
+find('Massa magra'); shot('14-copia-aberta'); d = db()
+assert len(d['entries']) == 5 and d['profile']['name'] == 'Ana', d
 print('Android: tudo certo')

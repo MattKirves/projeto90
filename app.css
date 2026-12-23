@@ -83,7 +83,7 @@ dialog form{padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
 .fig{display:grid;grid-template-columns:minmax(0,38%) 1fr;gap:16px;margin-top:16px;align-items:start}
 .fig svg{width:100%;height:auto;max-height:350px}
 .fig .skin{fill:var(--rule)}.fig path.t{fill:none;stroke:var(--soft);stroke-width:2.500}.fig path.t.has{stroke:var(--act);stroke-width:4}.fig path.t.on{stroke:var(--fat);stroke-width:8}
-.cm{display:flex;align-items:center;gap:8px;margin-bottom:8px}.cm span{flex:1}.cm small{width:22px}
+.cm{display:flex;align-items:center;gap:8px;margin-bottom:8px}.cm span{flex:1}.cm>small{width:22px}.cm span{line-height:1.2}.cm span small{display:block}
 .cm input{width:86px;border:1.5px solid var(--rule);border-radius:12px;background:var(--bg);padding:9px 12px;min-height:48px;text-align:right;font-weight:600}
 .how{min-height:104px}
 .err{color:var(--act);font-weight:600}.err:empty{display:none}
