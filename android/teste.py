@@ -39,6 +39,8 @@ def start():
 def db():
     return json.loads(adb('exec-out', 'run-as', P, 'cat', 'files/medida.json'))
 
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')  # avisos do próprio emulador, que é lento
+time.sleep(20)
 assert 'android.permission.INTERNET' not in adb('shell', 'dumpsys', 'package', P).decode(), 'a app pede internet'
 start(); find('Regista como numa mensagem', tries=20); shot('1-inicio')
 
