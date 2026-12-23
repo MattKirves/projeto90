@@ -66,7 +66,8 @@ for _ in range(3):
     adb('shell', 'input', 'swipe', '540', '1700', '540', '500', '300'); time.sleep(1)
     if any('text="Guardar cópia"' in n or 'content-desc="Guardar cópia"' in n for n in nodes()): break
 shot('9-ajustes'); tap('^ ?Guardar cópia'); time.sleep(3); shot('10-exportar'); tap('^ ?(SAVE|Save|Guardar)$'); time.sleep(3)
-f = adb('shell', 'find /sdcard -name "medida-copia*.json"', check=False).decode().split('\n')[0].strip()
+f = adb('shell', 'find /sdcard/ -name "medida-copia*.json"', check=False).decode().split('\n')[0].strip()
+if not f: shot('erro')
 assert f, 'cópia não foi gravada'
 assert len(json.loads(adb('exec-out', 'cat', f))['entries']) == 5
 assert db()['lastBackup']; shot('11-copia-feita')
