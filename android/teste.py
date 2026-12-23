@@ -27,7 +27,7 @@ def find(rx, tries=8, cls=''):
                     return (a + c) // 2, (b + d) // 2
         time.sleep(2)
     shot('erro')
-    print('\n'.join(nodes())[:6000])
+    for n in nodes(): print(re.findall(r'(?:text|content-desc|class|bounds)="([^"]+)"', n))
     sys.exit(f'não encontrei: {rx}')
 
 def tap(rx, **k):
@@ -47,7 +47,7 @@ sample = {'profile': {'name': 'Ana', 'mode': 'full', 'sex': 'f', 'height': 165, 
 adb('shell', f'run-as {P} sh -c "mkdir -p files; cat > files/medida.json"', input=json.dumps(sample).encode())
 start(); find('Massa magra'); shot('2-hoje')
 
-tap('Escreve o peso|82,4 cintura', cls='EditText')
+tap('', cls='EditText')
 adb('shell', 'input', 'text', '72,1'); time.sleep(1); shot('3-teclado')
 adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER'); time.sleep(2); shot('4-guardado')
 assert db()['entries'][-1]['weight'] == 72.1, db()
