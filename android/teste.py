@@ -82,7 +82,7 @@ adb('shell', 'cmd', 'uimode', 'night', 'yes'); start(); find('Massa magra'); sho
 # telemóvel novo: abrir a cópia de segurança logo no primeiro ecrã
 adb('shell', 'cmd', 'uimode', 'night', 'no'); adb('shell', 'pm', 'clear', P); start()
 for _ in range(2): adb('shell', 'input', 'swipe', '540', '1700', '540', '400', '300'); time.sleep(1)
-tap('Abrir uma cópia de segurança'); time.sleep(3); shot('13-escolher'); tap('medida-copia'); time.sleep(2)
+tap('Abrir uma cópia de segurança'); time.sleep(3); shot('13-escolher'); tap('^medida-copia'); time.sleep(2)
 find('Massa magra'); shot('14-copia-aberta'); d = db()
 assert len(d['entries']) == 5 and d['profile']['name'] == 'Ana', d
 print('Android: tudo certo')
