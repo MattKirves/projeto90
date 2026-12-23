@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>Medida</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Regista o peso e as medidas do corpo como numa mensagem e vê os gráficos. Os dados ficam só no teu telemóvel.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1c1315" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="Medida">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="view"></main>
+
+<form id="composer" hidden autocomplete="off">
+  <p id="composer-msg" role="status"></p>
+  <div class="line">
+    <button type="button" id="open-measure" class="tape-btn" aria-label="Preencher por campos"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <textarea id="msg" rows="1" aria-label="Escreve o peso ou as medidas" enterkeyhint="send"></textarea>
+    <button class="send" aria-label="Guardar registo"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 19V6M6 11.5 12 5.500l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</form>
+
+<nav id="tabs" hidden>
+  <button data-tab="home">Hoje</button>
+  <button data-tab="charts">Gráficos</button>
+  <button data-tab="log">Registos</button>
+  <button data-tab="settings">Ajustes</button>
+</nav>
+
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
