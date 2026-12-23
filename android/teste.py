@@ -1,0 +1,72 @@
+"""Teste num Android a sério (emulador): abre, regista, fecha, volta a abrir, exporta e abre a cópia. Dados inventados."""
+import json, re, subprocess, sys, time
+P, OUT = 'pt.medida', 'ecras/'
+
+def adb(*a, **k):
+    return subprocess.run(['adb', *a], capture_output=True, check=k.pop('check', True), **k).stdout
+
+def shot(n):
+    open(f'{OUT}{n}.png', 'wb').write(adb('exec-out', 'screencap', '-p'))
+
+def nodes():
+    for _ in range(6):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False)
+        x = adb('shell', 'cat', '/sdcard/ui.xml', check=False).decode('utf8', 'replace')
+        if '<node' in x:
+            return re.findall(r'<node [^>]*>', x)
+        time.sleep(2)
+    return []
+
+def find(rx, tries=8, cls=''):
+    for _ in range(tries):
+        for n in nodes():
+            t = ' '.join(re.findall(r'(?:text|content-desc|hint)="([^"]*)"', n))
+            if re.search(rx, t) and cls in n:
+                a, b, c, d = map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', n).groups())
+                if d > b and c > a:
+                    return (a + c) // 2, (b + d) // 2
+        time.sleep(2)
+    shot('erro')
+    print('\n'.join(nodes())[:6000])
+    sys.exit(f'não encontrei: {rx}')
+
+def tap(rx, **k):
+    x, y = find(rx, **k); adb('shell', 'input', 'tap', str(x), str(y)); time.sleep(2)
+
+def start():
+    adb('shell', 'am', 'force-stop', P); adb('shell', 'am', 'start', '-W', '-n', f'{P}/.MainActivity'); time.sleep(6)
+
+def db():
+    return json.loads(adb('exec-out', 'run-as', P, 'cat', 'files/medida.json'))
+
+assert 'android.permission.INTERNET' not in adb('shell', 'dumpsys', 'package', P).decode(), 'a app pede internet'
+start(); find('Regista como numa mensagem', tries=20); shot('1-inicio')
+
+sample = {'profile': {'name': 'Ana', 'mode': 'full', 'sex': 'f', 'height': 165, 'goal': 65, 'goalBF': 25},
+          'entries': [{'date': f'2026-{m:02d}-10', 'weight': 78 - i * 1.6, 'waist': 88 - i * 1.5, 'hip': 108 - i, 'neck': 34} for i, m in enumerate((8, 9, 10, 11))]}
+adb('shell', f'run-as {P} sh -c "mkdir -p files; cat > files/medida.json"', input=json.dumps(sample).encode())
+start(); find('Massa magra'); shot('2-hoje')
+
+tap('Escreve o peso|82,4 cintura', cls='EditText')
+adb('shell', 'input', 'text', '72,1'); time.sleep(1); shot('3-teclado')
+adb('shell', 'input', 'keyevent', 'KEYCODE_ENTER'); time.sleep(2); shot('4-guardado')
+assert db()['entries'][-1]['weight'] == 72.1, db()
+start(); find('Massa magra'); assert len(db()['entries']) == 5; shot('5-reaberta')
+
+tap('^ ?Gráficos'); shot('6-graficos')
+tap('^ ?Registos'); shot('7-registos')
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(2); find('Massa magra')  # voltar leva ao ecrã Hoje
+tap('Preencher por campos'); shot('8-medidas')
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(2); find('Massa magra')
+
+tap('^ ?Ajustes')
+for _ in range(3):
+    adb('shell', 'input', 'swipe', '540', '1700', '540', '500', '300'); time.sleep(1)
+    if any('text="Guardar cópia"' in n or 'content-desc="Guardar cópia"' in n for n in nodes()): break
+shot('9-ajustes'); tap('^ ?Guardar cópia'); time.sleep(3); shot('10-exportar'); tap('^ ?(SAVE|Save|Guardar)$'); time.sleep(3)
+f = adb('shell', 'find /sdcard -name "medida-copia*.json"', check=False).decode().split('\n')[0].strip()
+assert f, 'cópia não foi gravada'
+assert len(json.loads(adb('exec-out', 'cat', f))['entries']) == 5
+assert db()['lastBackup']; shot('11-copia-feita')
+adb('shell', 'cmd', 'uimode', 'night', 'yes'); start(); find('Massa magra'); shot('12-escuro')
+print('Android: tudo certo')

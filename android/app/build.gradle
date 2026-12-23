@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+// A interface é a mesma da versão web: os ficheiros da raiz do repositório entram no APK.
+def web = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'app.css', 'app.js', 'calc.js', 'manifest.webmanifest', 'fonts/*.woff2', 'icons/*.png'
+    }
+    into layout.buildDirectory.dir('web/web')
+}
+
+android {
+    namespace 'pt.medida'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'pt.medida'
+        minSdk 26
+        targetSdk 34
+        versionCode build
+        versionName "1.0.$build"
+    }
+    // Chave fixa: cada versão nova instala-se por cima da anterior e mantém os registos.
+    signingConfigs {
+        fixa {
+            storeFile file('medida.keystore')
+            storeType 'pkcs12'
+            storePassword 'medida-app'
+            keyAlias 'medida'
+            keyPassword 'medida-app'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixa }
+        release { signingConfig signingConfigs.fixa; minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('web')
+}
+tasks.named('preBuild') { dependsOn web }

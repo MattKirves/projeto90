@@ -11,7 +11,8 @@ const LABEL = { neck: 'Pescoço', chest: 'Peito', arm: 'Braço', waist: 'Cintura
 const METHOD = { tape: 'Fita', bia: 'Balança', dxa: 'DXA' };
 
 // ---------- Dados: ficam só neste aparelho ----------
-const KEY = 'medida.v1';
+const KEY = 'medida.v1', APP = window.Android; // APP: ligação à versão Android, que guarda num ficheiro da app
+const disk = APP ? { get: () => APP.load(), set: t => { if (!APP.store(t)) throw 0; } } : { get: () => localStorage.getItem(KEY), set: t => localStorage.setItem(KEY, t) };
 let S = { profile: null, entries: [], lastBackup: null, unsaved: 0 }, storageOK = true;
 function load(raw) {
   S.profile = raw?.profile ? C.cleanProfile(raw.profile) : null;
@@ -19,10 +20,10 @@ function load(raw) {
   S.lastBackup = typeof raw?.lastBackup === 'string' ? raw.lastBackup : null;
   S.unsaved = +raw?.unsaved || 0;
 }
-try { load(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { storageOK = false; }
+try { load(JSON.parse(disk.get() || 'null')); } catch { storageOK = false; }
 if (!S.profile && window.__PREVIEW__) load(window.__PREVIEW__);
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch { storageOK = false; }
+  try { disk.set(JSON.stringify(S)); storageOK = true; } catch { storageOK = false; }
 }
 let ui = { tab: 'home', range: 'all', part: 'waist', method: null };
 const today = () => C.localToday(), full = () => S.profile.mode === 'full';
@@ -36,7 +37,7 @@ function toast(text, back) {
 }
 function commit(list, text) {
   const before = S.entries; S.entries = list; S.unsaved++; save(); render();
-  toast(storageOK ? text : 'O navegador não deixou guardar. Exporta uma cópia em Ajustes.', before);
+  toast(storageOK ? text : 'Não consegui guardar no telemóvel. Exporta uma cópia em Ajustes.', before);
 }
 
 // ---------- Hoje ----------
@@ -319,6 +320,7 @@ function settings() {
 }
 
 async function give(name, text, type) {
+  if (APP) return new Promise(done => { window.appExported = done; APP.export(name, text, type); });
   const file = new File([text], name, { type });
   try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return true; } } catch (e) { if (e.name === 'AbortError') return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); return true;
@@ -331,7 +333,7 @@ const ACT = {
   async backup() { if (await give(`medida-copia-${today()}.json`, JSON.stringify({ app: 'medida', v: 1, profile: S.profile, entries: S.entries }, null, 1), 'application/json')) { S.lastBackup = today(); S.unsaved = 0; save(); render(); } },
   wipe(b) {
     if (Date.now() - wipeArmed > 6e3) { wipeArmed = Date.now(); b.textContent = 'Toca outra vez para apagar tudo. Não dá para recuperar.'; return; }
-    try { localStorage.removeItem(KEY); } catch {} S = { profile: null, entries: [], lastBackup: null, unsaved: 0 }; ui.tab = 'home'; render();
+    S = { profile: null, entries: [], lastBackup: null, unsaved: 0 }; save(); ui.tab = 'home'; render();
   },
 };
 $('#file').onchange = async ev => {
@@ -373,6 +375,7 @@ $('#view').onsubmit = e => {
 const msg = $('#msg');
 msg.oninput = () => { msg.style.height = '48px'; msg.style.height = Math.min(132, msg.scrollHeight) + 'px'; $('#composer-msg').textContent = ''; };
 msg.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#composer').requestSubmit(); } };
+msg.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); $('#composer').requestSubmit(); } }); // teclados Android
 $('#composer').onsubmit = e => {
   e.preventDefault(); const text = msg.value.trim(); if (!text) return msg.focus();
   const { ok, bad } = C.parseText(text);
@@ -386,4 +389,9 @@ $('#composer').onsubmit = e => {
 let rw; new ResizeObserver(() => { if (rw !== innerWidth) { rw = innerWidth; drawCharts(); } }).observe(document.body);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#sheet').open && ui.tab === 'home' && S.profile && !msg.value) render(); });
 render();
-if ('serviceWorker' in navigator && !window.__PREVIEW__ && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.appBack = () => { // botão de voltar do Android
+  if ($('#sheet').open) { $('#sheet').close(); return true; }
+  if (S.profile && ui.tab !== 'home') { ui.tab = 'home'; render(); scrollTo(0, 0); return true; }
+  return false;
+};
+if (!APP && 'serviceWorker' in navigator && !window.__PREVIEW__ && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
