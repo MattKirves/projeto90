@@ -5,6 +5,11 @@ P, OUT = 'pt.medida', 'ecras/'
 def adb(*a, **k):
     return subprocess.run(['adb', *a], capture_output=True, check=k.pop('check', True), **k).stdout
 
+def logs():
+    print('--- crash'); print(adb('logcat', '-d', '-b', 'crash', '-t', '80', check=False).decode('utf8', 'replace'))
+    t = adb('logcat', '-d', '-b', 'main,system,events', check=False).decode('utf8', 'replace').split('\n')
+    print('--- sistema'); print('\n'.join([x for x in t if 'pt.medida' in x or 'am_anr' in x or 'am_crash' in x or 'lowmemory' in x][-60:]))
+
 def shot(n):
     open(f'{OUT}{n}.png', 'wb').write(adb('exec-out', 'screencap', '-p'))
 
@@ -28,6 +33,7 @@ def find(rx, tries=8, cls=''):
         time.sleep(2)
     shot('erro')
     for n in nodes(): print(re.findall(r'(?:text|content-desc|class|bounds)="([^"]+)"', n))
+    logs()
     sys.exit(f'não encontrei: {rx}')
 
 def tap(rx, **k):
